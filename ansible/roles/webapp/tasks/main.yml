@@ -1,0 +1,37 @@
+- name: Render app config from template
+  ansible.builtin.template:
+    src: app.env.j2
+    dest: /tmp/webapp-app.env
+    mode: '0600'
+
+- name: Generate webapp ConfigMap manifest
+  ansible.builtin.command:
+    cmd: >
+      kubectl create configmap {{ k8s_configmap_name }}
+      --from-env-file=/tmp/webapp-app.env
+      --namespace={{ k8s_namespace }}
+      --dry-run=client -o yaml
+  register: configmap_manifest
+  changed_when: false
+
+- name: Apply webapp ConfigMap
+  ansible.builtin.command:
+    cmd: kubectl apply -f -
+    stdin: "{{ configmap_manifest.stdout }}"
+
+- name: Remove rendered config file
+  ansible.builtin.file:
+    path: /tmp/webapp-app.env
+    state: absent
+
+- name: Check if deployment exists
+  ansible.builtin.command:
+    cmd: kubectl get deployment csv-webapp --namespace={{ k8s_namespace }}
+  register: deployment_check
+  failed_when: false
+  changed_when: false
+
+- name: Restart deployment to pick up new config
+  ansible.builtin.command:
+    cmd: kubectl rollout restart deployment/csv-webapp --namespace={{ k8s_namespace }}
+  when: deployment_check.rc == 0

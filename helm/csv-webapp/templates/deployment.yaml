@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: {{ .Release.Name }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+    spec:
+      initContainers:
+      - name: copy-static
+        image: {{ .Values.image.webapp.repository }}:{{ .Values.image.webapp.tag }}
+        imagePullPolicy: {{ .Values.image.webapp.pullPolicy }}
+        command: ["cp", "-r", "/app/static/.", "/shared-static/"]
+        volumeMounts:
+        - name: shared-static
+          mountPath: /shared-static
+
+      containers:
+      - name: nginx
+        image: {{ .Values.image.nginx.repository }}:{{ .Values.image.nginx.tag }}
+        imagePullPolicy: {{ .Values.image.nginx.pullPolicy }}
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: nginx-config
+          mountPath: /etc/nginx/conf.d/default.conf
+          subPath: nginx.conf
+        - name: shared-static
+          mountPath: /usr/share/nginx/html/static
+        resources:
+          requests:
+            cpu: {{ .Values.resources.nginx.requests.cpu }}
+            memory: {{ .Values.resources.nginx.requests.memory }}
+          limits:
+            cpu: {{ .Values.resources.nginx.limits.cpu }}
+            memory: {{ .Values.resources.nginx.limits.memory }}
+
+      - name: webapp
+        image: {{ .Values.image.webapp.repository }}:{{ .Values.image.webapp.tag }}
+        imagePullPolicy: {{ .Values.image.webapp.pullPolicy }}
+        ports:
+        - containerPort: {{ .Values.webapp.port }}
+        volumeMounts:
+        - name: shared-static
+          mountPath: /app/static
+        envFrom:
+        - configMapRef:
+            name: {{ .Values.config.configMapName }}
+        - secretRef:
+            name: {{ .Values.secrets.name }}
+        resources:
+          requests:
+            cpu: {{ .Values.resources.webapp.requests.cpu }}
+            memory: {{ .Values.resources.webapp.requests.memory }}
+          limits:
+            cpu: {{ .Values.resources.webapp.limits.cpu }}
+            memory: {{ .Values.resources.webapp.limits.memory }}
+
+      volumes:
+      - name: shared-static
+        emptyDir: {}
+      - name: nginx-config
+        configMap:
+          name: {{ .Release.Name }}-nginx-config

@@ -1,0 +1,38 @@
+apiVersion: kops.k8s.io/v1alpha2
+kind: InstanceGroup
+metadata:
+  name: nodes-mixed
+  labels:
+    kops.k8s.io/cluster: devops-case-study.k8s.local
+spec:
+  role: Node
+  machineType: t3.large
+  minSize: 1
+  maxSize: 8
+
+  image: 099720109477/ubuntu/images/hvm-ssd/ubuntu-jammy-22.04-amd64-server-20240301
+
+  subnets:
+  - us-east-1a
+  - us-east-1b
+
+  rootVolume:
+    size: 50
+    type: gp3
+
+  mixedInstancesPolicy:
+    instances:
+    - t3.large
+    - m5.large
+    - m4.large
+    onDemandBase: 1
+    onDemandAboveBase: 20
+    spotAllocationStrategy: capacity-optimized
+
+  cloudLabels:
+    k8s.io/cluster-autoscaler/enabled: "true"
+    k8s.io/cluster-autoscaler/devops-case-study.k8s.local: "owned"
+
+  nodeLabels:
+    node-lifecycle: mixed
+    node.kubernetes.io/node-group: mixed

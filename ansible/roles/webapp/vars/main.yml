@@ -1,0 +1,14 @@
+dev:
+  app_port: 5000
+  s3_bucket: devops-case-study-csv-dev
+  app_max_file_size_mb: 16
+
+staging:
+  app_port: 5000
+  s3_bucket: devops-case-study-csv-staging
+  app_max_file_size_mb: 32
+
+production:
+  app_port: 5000
+  s3_bucket: devops-case-study-csv-prod
+  app_max_file_size_mb: 64

@@ -1,0 +1,49 @@
+replicaCount: 2
+
+image:
+  webapp:
+    repository: yourdockerhub/csv-webapp
+    tag: latest
+    pullPolicy: IfNotPresent
+  nginx:
+    repository: nginx
+    tag: 1.25-alpine
+    pullPolicy: IfNotPresent
+
+namespace: default
+
+service:
+  type: NodePort
+  port: 80
+  nodePort: 30080
+
+webapp:
+  port: 5000
+
+config:
+  configMapName: webapp-config
+
+resources:
+  nginx:
+    requests:
+      cpu: 100m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+  webapp:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+hpa:
+  minReplicas: 2
+  maxReplicas: 10
+  cpuUtilization: 70
+  memoryUtilization: 80
+
+secrets:
+  name: webapp-secrets

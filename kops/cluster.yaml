@@ -1,0 +1,79 @@
+apiVersion: kops.k8s.io/v1alpha2
+kind: Cluster
+metadata:
+  name: devops-case-study.k8s.local
+spec:
+  api:
+    loadBalancer:
+      type: Public
+
+  authorization:
+    rbac: {}
+
+  channel: stable
+  cloudProvider: aws
+
+  configBase: s3://kops-state-devops-case-study/devops-case-study.k8s.local
+
+  etcdClusters:
+  - name: main
+    etcdMembers:
+    - instanceGroup: master-us-east-1a
+      name: a
+    version: 3.5.9
+  - name: events
+    etcdMembers:
+    - instanceGroup: master-us-east-1a
+      name: a
+    version: 3.5.9
+
+  iam:
+    allowContainerRegistry: true
+    legacy: false
+
+  kubernetesVersion: 1.28.5
+
+  networkCIDR: 172.20.0.0/16
+  nonMasqueradeCIDR: 100.64.0.0/10
+
+  networking:
+    calico: {}
+
+  masterPublicName: api.devops-case-study.k8s.local
+
+  subnets:
+  - name: us-east-1a
+    zone: us-east-1a
+    type: Public
+    cidr: 172.20.32.0/19
+  - name: us-east-1b
+    zone: us-east-1b
+    type: Public
+    cidr: 172.20.64.0/19
+
+  topology:
+    masters: public
+    nodes: public
+    dns:
+      type: Public
+
+  kubernetesApiAccess:
+  - 0.0.0.0/0
+  sshAccess:
+  - 0.0.0.0/0
+
+  kubelet:
+    anonymousAuth: false
+
+  clusterAutoscaler:
+    enabled: true
+    expander: least-waste
+    balanceSimilarNodeGroups: true
+    skipNodesWithSystemPods: false
+    skipNodesWithLocalStorage: false
+    newPodScaleUpDelay: 0s
+    scaleDownDelayAfterAdd: 10m
+    scaleDownUnneededTime: 10m
+    scaleDownUtilizationThreshold: "0.5"
+    maxNodeProvisionTime: 15m
+    image: registry.k8s.io/autoscaling/cluster-autoscaler:v1.28.2

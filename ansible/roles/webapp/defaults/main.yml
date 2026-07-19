@@ -1,0 +1,12 @@
+app_port: 5000
+app_upload_folder: /app/uploads
+app_max_file_size_mb: 16
+app_allowed_extensions:
+  - csv
+
+aws_region: us-east-1
+s3_bucket: devops-case-study-csv-uploads
+s3_glacier_transition_days: 90
+
+k8s_namespace: default
+k8s_configmap_name: webapp-config

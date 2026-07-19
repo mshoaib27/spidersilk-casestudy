@@ -1,0 +1,7 @@
+---
+- name: Apply webapp configuration
+  hosts: "{{ target | default('local') }}"
+  gather_facts: false
+
+  roles:
+    - role: webapp

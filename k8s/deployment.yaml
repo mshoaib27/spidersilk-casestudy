@@ -1,0 +1,92 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: default
+data:
+  nginx.conf: |
+    server {
+        listen 80;
+
+        location /static/ {
+            alias /usr/share/nginx/html/static/;
+        }
+
+        location / {
+            proxy_pass http://localhost:5000;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+        }
+    }
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: csv-webapp
+  namespace: default
+  labels:
+    app: csv-webapp
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: csv-webapp
+  template:
+    metadata:
+      labels:
+        app: csv-webapp
+    spec:
+      initContainers:
+      - name: copy-static
+        image: yourdockerhub/csv-webapp:latest
+        command: ["cp", "-r", "/app/static/.", "/shared-static/"]
+        volumeMounts:
+        - name: shared-static
+          mountPath: /shared-static
+
+      containers:
+      - name: nginx
+        image: nginx:1.25-alpine
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: nginx-config
+          mountPath: /etc/nginx/conf.d/default.conf
+          subPath: nginx.conf
+        - name: shared-static
+          mountPath: /usr/share/nginx/html/static
+        resources:
+          requests:
+            cpu: 100m
+            memory: 64Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+
+      - name: webapp
+        image: yourdockerhub/csv-webapp:latest
+        ports:
+        - containerPort: 5000
+        volumeMounts:
+        - name: shared-static
+          mountPath: /app/static
+        envFrom:
+        - configMapRef:
+            name: webapp-config
+        - secretRef:
+            name: webapp-secrets
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+
+      volumes:
+      - name: shared-static
+        emptyDir: {}
+      - name: nginx-config
+        configMap:
+          name: nginx-config
